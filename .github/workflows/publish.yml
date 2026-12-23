@@ -33,7 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     permissions:
-      contents: read
+      contents: write
       id-token: write
 
     steps:
@@ -136,3 +136,43 @@ jobs:
             --api-key "${{ steps.nuget-login.outputs.NUGET_API_KEY }}" \
             --source "https://api.nuget.org/v3/index.json" \
             --skip-duplicate
+
+      - name: Record published version on main
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          if [ "$(git rev-parse HEAD)" != "$(git rev-parse FETCH_HEAD)" ]; then
+            echo "main advanced during publication; update its version separately." >&2
+            exit 1
+          fi
+
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          version = os.environ['PACKAGE_VERSION'].encode('ascii')
+          for name, tags in [('src/Directory.Build.props', ('Version', 'PackageVersion')),
+                             ('SG.HealthCheck.csproj', ('Version',))]:
+              path = Path(name)
+              content = path.read_bytes()
+              for tag in tags:
+                  tag = tag.encode('ascii')
+                  pattern = rb'(<'+tag+rb'>)[^<$]+(</'+tag+rb'>)'
+                  content, count = re.subn(pattern, lambda match: match[1] + version + match[2], content)
+                  if count != 1:
+                      raise SystemExit(f'Expected exactly one default {tag.decode()} in {name}, found {count}')
+              path.write_bytes(content)
+          PY
+
+          if git diff --quiet -- src/Directory.Build.props SG.HealthCheck.csproj; then
+            echo "Project versions already match ${PACKAGE_VERSION}."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/Directory.Build.props SG.HealthCheck.csproj
+          git commit -m "chore: record published version ${PACKAGE_VERSION}"
+          git push origin HEAD:main

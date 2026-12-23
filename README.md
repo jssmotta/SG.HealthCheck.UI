@@ -34,7 +34,7 @@ dotnet add package SG.HealthChecks.UI.Client
 | **`dotnet pack -p:Version=… -p:PackageVersion=…`** | Same as above for one-off builds (used in CI). |
 | **`./pack.ps1`** | Passes `PACKAGE_VERSION` through to `dotnet pack` when the variable is set in the shell. |
 
-Default library version in `src/Directory.Build.props` is **10.0.0** until you override it.
+The default versions are recorded in `src/Directory.Build.props` and `SG.HealthCheck.csproj`.
 
 ### CI publish (NuGet.org Trusted Publishing)
 
@@ -48,7 +48,9 @@ The workflow [`.github/workflows/publish.yml`](.github/workflows/publish.yml) re
 
 1. Manual run: input **version** on `workflow_dispatch`.
 2. Push of a Git tag **`v*`** (for example `v2.1.0` → version `2.1.0`).
-3. Otherwise (including every push to **`main`**): **auto patch-bump** — the workflow queries NuGet.org for the latest **stable** version of **`SG.HealthChecks.UI`**, then publishes **`patch + 1`** (for example `1.0.0` → `1.0.1`). If the package does not exist yet, the first version is **`1.0.0`**.
+3. Otherwise (including every push to **`main`**): **auto patch-bump** — the workflow queries NuGet.org for the latest **stable** version of **`SG.HealthChecks.UI`** on `VERSION_LINE`, then publishes **`patch + 1`**. If no stable version exists on that line, the first version is `<VERSION_LINE>.0`.
+
+After a successful publication from `main` (including a manual run on `main`), the workflow commits the published version to both project files. It requires `contents: write` and permission to push to `main`. If `main` advances during publication or the push is rejected, the workflow fails after publication and the version must be reconciled separately. Tag and non-main manual runs do not update `main`. The commit uses `GITHUB_TOKEN` and does not trigger another workflow run.
 
 The repository variable **`PACKAGE_VERSION`** is **not** used by CI anymore (remove it if still set, or it will be ignored). Local **`./pack.ps1`** / **`PACKAGE_VERSION`** in the shell still work for manual packs.
 
