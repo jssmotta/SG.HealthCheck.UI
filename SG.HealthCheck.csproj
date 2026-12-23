@@ -3,7 +3,7 @@
     <TargetFramework>net11.0</TargetFramework>
     <!-- Meta-package aggregating SG health check stack dependencies (NuGet id: SG.HealthChecks). -->
     <PackageId>SG.HealthChecks</PackageId>
-    <Version>2.0.1</Version>
+    <Version>2.0.2</Version>
     <Authors>Jefferson S. Motta</Authors>
     <Company>Menphis Sistemas Inteligentes</Company>
     <Copyright>Copyright © Menphis Sistemas Inteligentes</Copyright>
